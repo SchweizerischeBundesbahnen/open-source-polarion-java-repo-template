@@ -38,7 +38,8 @@ jobs:
       - name: 📝 Extract project metadata
         id: project_metadata
         run: |
-          VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+          # The settings file lists the repository that serves the generic parent POM
+          VERSION=$(mvn --batch-mode -s "${SETTINGS_XML}" help:evaluate -Dexpression=project.version -q -DforceStdout)
           # Check if it is a release
           if [[ ! "${VERSION}" =~ -SNAPSHOT$ ]]; then
             IS_RELEASE=true
@@ -108,6 +109,11 @@ jobs:
     needs: build
     if: ${{ github.event.repository.is_template != true && (github.ref == 'refs/heads/main' || (needs.build.outputs.is_release == 'true' && startsWith(github.ref, 'refs/heads/release-v'))) }}
     runs-on: ubuntu-latest
+    # One deployment per version at a time, so the published check of a later run sees the
+    # finished result of an earlier one; a running deployment is never cancelled
+    concurrency:
+      group: deploy-jfrog-io-${{ github.repository }}-${{ needs.build.outputs.project_version }}
+      cancel-in-progress: false
     permissions:
       contents: read
     env:
@@ -143,15 +149,31 @@ jobs:
           # A public release is immutable: skip when it is already published, which happens
           # on every push to main until the version is bumped back to a SNAPSHOT. A release
           # counts as published only when all eight files exist; a partial upload fails the
-          # job instead of being skipped on every later run.
+          # job instead of being skipped on every later run. A version already released on
+          # Maven Central (before the move to JFrog) is never published again under the same
+          # coordinates. Only HTTP 404 means missing; any other answer stops the job, so an
+          # outage or a change of the anonymous access cannot trigger a redeployment.
           if [[ "${DEPLOY_URL}" == */polarion-opensource-mvn && "${PROJECT_VERSION}" != *-SNAPSHOT ]]; then
+            exists() {
+              local code
+              code=$(curl -s -I -L -o /dev/null -w '%{http_code}' "$1") || { echo "::error::Cannot reach $1"; exit 1; }
+              case "${code}" in
+                200) return 0 ;;
+                404) return 1 ;;
+                *) echo "::error::HTTP ${code} for $1; cannot tell whether the release is published"; exit 1 ;;
+              esac
+            }
             group_path=$(mvn --batch-mode -q -s "${SETTINGS_XML}" help:evaluate -Dexpression=project.groupId -DforceStdout | tr . /)
             artifact_id=$(mvn --batch-mode -q -s "${SETTINGS_XML}" help:evaluate -Dexpression=project.artifactId -DforceStdout)
             base="${artifact_id}-${PROJECT_VERSION}"
+            if exists "https://repo1.maven.org/maven2/${group_path}/${artifact_id}/${PROJECT_VERSION}/${base}.pom"; then
+              echo "::notice::${artifact_id} ${PROJECT_VERSION} is already released on Maven Central; skipping the deploy"
+              exit 0
+            fi
             missing=()
             for file in "${base}.jar" "${base}.pom" "${base}-sources.jar" "${base}-javadoc.jar"; do
               for name in "${file}" "${file}.asc"; do
-                if ! curl -sfI -o /dev/null "${DEPLOY_URL}/${group_path}/${artifact_id}/${PROJECT_VERSION}/${name}"; then
+                if ! exists "${DEPLOY_URL}/${group_path}/${artifact_id}/${PROJECT_VERSION}/${name}"; then
                   missing+=("${name}")
                 fi
               done
