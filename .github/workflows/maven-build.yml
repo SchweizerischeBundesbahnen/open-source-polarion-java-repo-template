@@ -141,13 +141,28 @@ jobs:
         # Main JAR, sources JAR, javadoc JAR and POM (plus .asc signatures for public repositories)
         run: |
           # A public release is immutable: skip when it is already published, which happens
-          # on every push to main until the version is bumped back to a SNAPSHOT
+          # on every push to main until the version is bumped back to a SNAPSHOT. A release
+          # counts as published only when all eight files exist; a partial upload fails the
+          # job instead of being skipped on every later run.
           if [[ "${DEPLOY_URL}" == */polarion-opensource-mvn && "${PROJECT_VERSION}" != *-SNAPSHOT ]]; then
             group_path=$(mvn --batch-mode -q -s "${SETTINGS_XML}" help:evaluate -Dexpression=project.groupId -DforceStdout | tr . /)
             artifact_id=$(mvn --batch-mode -q -s "${SETTINGS_XML}" help:evaluate -Dexpression=project.artifactId -DforceStdout)
-            if curl -sfI -o /dev/null "${DEPLOY_URL}/${group_path}/${artifact_id}/${PROJECT_VERSION}/${artifact_id}-${PROJECT_VERSION}.pom"; then
+            base="${artifact_id}-${PROJECT_VERSION}"
+            missing=()
+            for file in "${base}.jar" "${base}.pom" "${base}-sources.jar" "${base}-javadoc.jar"; do
+              for name in "${file}" "${file}.asc"; do
+                if ! curl -sfI -o /dev/null "${DEPLOY_URL}/${group_path}/${artifact_id}/${PROJECT_VERSION}/${name}"; then
+                  missing+=("${name}")
+                fi
+              done
+            done
+            if [ "${#missing[@]}" -eq 0 ]; then
               echo "::notice::${artifact_id} ${PROJECT_VERSION} is already published; skipping the deploy"
               exit 0
+            fi
+            if [ "${#missing[@]}" -lt 8 ]; then
+              echo "::error::${artifact_id} ${PROJECT_VERSION} is only partly published; missing: ${missing[*]}. Delete this version from the repository and re-run the job."
+              exit 1
             fi
           fi
           jar=(target/*-"${PROJECT_VERSION}".jar)
