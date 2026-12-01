@@ -152,20 +152,26 @@ jobs:
           # job instead of being skipped on every later run. A version already released on
           # Maven Central (before the move to JFrog) is never published again under the same
           # coordinates. Only HTTP 404 means missing; any other answer stops the job, so an
-          # outage or a change of the anonymous access cannot trigger a redeployment.
+          # outage cannot trigger a redeployment. The JFrog checks authenticate with the
+          # deploy token: without read permission JFrog answers 404 for an existing file too,
+          # so an anonymous check would redeploy every release if anonymous access were removed.
+          # They use the storage API, which never redirects, so the token stays with JFrog.
           if [[ "${DEPLOY_URL}" == */polarion-opensource-mvn && "${PROJECT_VERSION}" != *-SNAPSHOT ]]; then
+            # usage: exists <url> [extra curl arguments]; redirects are not followed
             exists() {
-              local code
-              code=$(curl -s -I -L -o /dev/null -w '%{http_code}' "$1") || { echo "::error::Cannot reach $1"; exit 1; }
+              local code url="$1"
+              shift
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$@" "${url}") || { echo "::error::Cannot reach ${url}"; exit 1; }
               case "${code}" in
                 200) return 0 ;;
                 404) return 1 ;;
-                *) echo "::error::HTTP ${code} for $1; cannot tell whether the release is published"; exit 1 ;;
+                *) echo "::error::HTTP ${code} for ${url}; cannot tell whether the release is published"; exit 1 ;;
               esac
             }
             group_path=$(mvn --batch-mode -q -s "${SETTINGS_XML}" help:evaluate -Dexpression=project.groupId -DforceStdout | tr . /)
             artifact_id=$(mvn --batch-mode -q -s "${SETTINGS_XML}" help:evaluate -Dexpression=project.artifactId -DforceStdout)
             base="${artifact_id}-${PROJECT_VERSION}"
+            storage_url="${DEPLOY_URL%/*}/api/storage/${DEPLOY_URL##*/}"
             if exists "https://repo1.maven.org/maven2/${group_path}/${artifact_id}/${PROJECT_VERSION}/${base}.pom"; then
               echo "::notice::${artifact_id} ${PROJECT_VERSION} is already released on Maven Central; skipping the deploy"
               exit 0
@@ -173,7 +179,7 @@ jobs:
             missing=()
             for file in "${base}.jar" "${base}.pom" "${base}-sources.jar" "${base}-javadoc.jar"; do
               for name in "${file}" "${file}.asc"; do
-                if ! exists "${DEPLOY_URL}/${group_path}/${artifact_id}/${PROJECT_VERSION}/${name}"; then
+                if ! exists "${storage_url}/${group_path}/${artifact_id}/${PROJECT_VERSION}/${name}" -H "X-JFrog-Art-Api: ${IO_JFROG_SBB_POLARION_TOKEN}"; then
                   missing+=("${name}")
                 fi
               done
