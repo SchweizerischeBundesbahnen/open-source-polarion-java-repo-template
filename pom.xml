@@ -43,6 +43,24 @@
         <url>https://github.com/SchweizerischeBundesbahnen/ch.sbb.polarion.extension.extension-name/issues</url>
     </issueManagement>
 
+    <!-- Public, no credentials: generic (the parent POM) and the open-source extensions.
+         Maven reads it for the parent as well, so no settings.xml entry is needed. -->
+    <repositories>
+        <repository>
+            <id>polarion-opensource</id>
+            <name>sbb.jfrog.io/artifactory/polarion-opensource-mvn</name>
+            <url>https://sbb.jfrog.io/artifactory/polarion-opensource-mvn</url>
+            <releases>
+                <enabled>true</enabled>
+                <updatePolicy>never</updatePolicy>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+                <updatePolicy>always</updatePolicy>
+            </snapshots>
+        </repository>
+    </repositories>
+
     <properties>
         <maven-jar-plugin.Extension-Context>extension-name</maven-jar-plugin.Extension-Context>
         <maven-jar-plugin.Automatic-Module-Name>ch.sbb.polarion.extension.extension_name</maven-jar-plugin.Automatic-Module-Name>

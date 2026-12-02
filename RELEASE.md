@@ -69,7 +69,7 @@ The `release-v*` pattern in the workflow automatically recognizes new LTS branch
 
 ### Consuming Published Artifacts
 
-Releases and SNAPSHOTs of public repositories are resolved from the public JFrog Artifactory repository. Add it to the `<repositories>` section of your `pom.xml`, or of an active `<profile>` in your `settings.xml` (as `.mvn/settings.xml` does):
+Releases and SNAPSHOTs of public repositories are resolved from the public JFrog Artifactory repository. The `pom.xml` of this template lists it in `<repositories>`, so local builds, the IDE and CI resolve the generic parent POM without a `settings.xml` entry. Other projects add the same entry to their `pom.xml`:
 
 ```xml
 <repository>
