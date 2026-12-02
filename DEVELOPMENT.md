@@ -80,7 +80,7 @@ mvn clean package
 ### Install to Local Polarion
 
 ```bash
-mvn clean install -P install-to-local-polarion
+mvn clean install -P local-install-into-polarion
 ```
 
 Note: This requires `POLARION_HOME` environment variable to be set correctly.
@@ -121,11 +121,12 @@ of them come from the generic parent, so every extension understands the same se
 
 | Flag | Effect |
 | --- | --- |
-| `-DskipJsTests` | Skip the UI suite entirely. The rest of the build is unaffected. |
-| `-DjsTestsNoDocker` | Run the suite on the host browser instead of in the image. The visual assertions skip themselves (they would fail on the host's font metrics), the behaviour tests and the coverage gate still run. |
-| `-DskipVisualJsTests` | Exclude the `*.visual.test.tsx` files from the run. Rarely needed - they already skip themselves outside the reference image. |
-| `-DinstallPlaywright` | Have the build download the Playwright browsers (`--with-deps`). Needed once on a machine that runs the suite outside Docker. |
-| `-DinstallPlaywrightNoDeps` | The same without the OS packages, for an agent where installing them needs root. |
+| `-Dui.tests.skip` | Skip the UI suite entirely. The rest of the build is unaffected. |
+| `-Dui.tests.withoutDocker` | Run the suite on the host browser instead of in the image. The visual assertions skip themselves (they would fail on the host's font metrics), the behaviour tests and the coverage gate still run. |
+| `-Dui.tests.npmExtraArgs=...` | Extra arguments for Vitest, for example an exclude of the `*.visual.test.tsx` files. Takes effect only with `-Dui.tests.withoutDocker`. Rarely needed - the visual tests already skip themselves outside the reference image. |
+| `-Dui.playwright.install` | Have the build download the Playwright browser. Needed once on a machine that runs the suite outside Docker. |
+| `-Dui.playwright.installArgs=--with-deps` | Add Chromium's OS libraries to the download. Needs a Debian/Ubuntu host with root. |
+| `-Dui.npm.ignoreUserConfig` | Ignore the user's npm configuration, for a CI agent whose npm settings npm rejects. |
 
 Regenerating a visual reference is a deliberate act and only valid inside the image:
 
