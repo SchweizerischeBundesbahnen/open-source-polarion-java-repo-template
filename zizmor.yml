@@ -1,20 +1,18 @@
 ---
 rules:
-  # secrets-outside-env flags each secrets reference in a job without an
-  # environment: key. The build and deploy-jfrog-io jobs of maven-build.yml read the
-  # four organization secrets allowed below without one. This is deliberate (#201).
-  # Environment secrets are set per repository, so an environment would have to hold
-  # its own copy of each secret in every repository generated from this template, in
-  # place of the single organization copy. The build job reads its two tokens on every
-  # push and pull request, which a deployment-branch policy would block.
-  # The deploy-jfrog-io job runs only on main and release-v*, so it could take an
-  # environment with such a policy. It is not given one because that environment would
-  # need its own copy of the GPG signing key and the JFrog token in every repository
-  # generated from this template. Naming the secrets, unlike ignoring the file, still
-  # reports any other secret read outside an environment. For these four names, however,
-  # the allow list reaches every job of every workflow file, which is wider than the
-  # former ignore entry for maven-build.yml alone: a reference to one of them is not
-  # reported anywhere. Remove a name once every job that reads it declares an
+  # secrets-outside-env reports a secret read in env: or with: of a job that declares
+  # no environment:, but not a secret passed to a reusable workflow through secrets:.
+  # Read that way, a name allowed below is not reported in any job of any workflow
+  # file; any other name is. The build and deploy-jfrog-io jobs of maven-build.yml
+  # read these four organization secrets without an environment. This is deliberate
+  # (#201). Environment secrets are set per repository, so each repository generated
+  # from this template would need an environment holding its own copy of each secret,
+  # where this repository and the generated repositories examined now read one
+  # organization copy. That is the only reason for deploy-jfrog-io, which reads the
+  # JFrog token, the GPG passphrase and the GPG private key; it runs only on main and
+  # release-v*, so a deployment-branch policy would not block it. The build job has a
+  # further reason: it reads its two tokens on every push and pull request, which such
+  # a policy would block. Remove a name once every job that reads it declares an
   # environment holding it. The audit reports under --persona=auditor, not by default;
   # neither .pre-commit-config.yaml nor any workflow file in this repository passes a
   # persona.
