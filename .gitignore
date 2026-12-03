@@ -42,7 +42,7 @@ dependency-reduced-pom.xml
 src/main/resources/webapp/*-app/html/about.html
 src/main/resources/webapp/*-app/html/user-guide.html
 src/main/resources/webapp/*-app/html/disclaimer.html
-# The Vite bundle, copied in by the generic parent's vite-ui profile at build time.
+# The Vite bundle, copied in by the generic parent's ui-build-react-app profile at build time.
 src/main/resources/webapp/*-app/app/
 README.html
 
