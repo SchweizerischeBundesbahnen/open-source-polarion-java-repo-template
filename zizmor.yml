@@ -12,11 +12,12 @@ rules:
   # only reason for deploy-jfrog-io, which reads the JFrog token, the GPG passphrase
   # and the GPG private key; it runs only on main and release-v*, so a deployment-branch
   # policy would not block it. The build job has a further reason: it reads its two
-  # tokens on a push to any branch and on a pull request to main or release-v*, which
-  # such a policy would block. Remove a name once every job that reads it in env: or
-  # with: declares an environment holding it. The audit reports under
+  # tokens on a push to any branch, on a pull request to main or release-v*, and on a
+  # manual run, which such a policy would block. Remove a name once every job that
+  # reads it in env: or with: declares an environment holding it. Moving a reference
+  # between env: and with: does not satisfy the audit. The audit reports under
   # --persona=auditor, not by default; neither .pre-commit-config.yaml nor any workflow
-  # file in this repository passes a persona.
+  # file in this repository passes a persona, so the entry is inert in those runs.
   secrets-outside-env:
     config:
       allow:
