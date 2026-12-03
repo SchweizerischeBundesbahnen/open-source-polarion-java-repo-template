@@ -85,6 +85,7 @@ repos:
     rev: v1.33.1
     hooks:
       - id: zizmor
+  # Not rhysd/actionlint: its v1.7.12 rejects the cache-mode job key that the CI actionlint check requires (#188).
   - repo: https://github.com/kjanat/actionlint
     rev: v1.17.1
     hooks:
