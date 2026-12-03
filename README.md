@@ -21,6 +21,8 @@ This Polarion extension provides possibility to <...>
 - [Coding Standards](./CODING_STANDARDS.md) - Coding standards and best practices
 - [Release Process](./RELEASE.md) - Information about the release process
 
+The `Polarion Semgrep` code scanning check runs as a non-blocking check by default; see [Continuous Integration](./DEVELOPMENT.md#continuous-integration) for when to make it a required one.
+
 ## Installation
 
 To install this extension, copy the JAR file `ch.sbb.polarion.extension.<extension_name>-<version>.jar` to your Polarion installation directory at:
