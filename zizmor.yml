@@ -1,10 +1,15 @@
 ---
 rules:
-  # These secrets are passed as required step inputs (with:) to third-party actions
-  # (claude-code-action, actions/setup-java) and cannot be moved to env: blocks.
-  # Fork-PR workflows are additionally protected by GitHub's approval requirement.
+  # secrets-outside-env flags use of the secrets context, in env: and with: alike, in
+  # a job that declares no environment:; zizmor 1.33.1 does not flag jobs that call a
+  # reusable workflow. Its remediation is an environment-scoped secret in a job that
+  # declares that environment; moving a reference between env: and with: does not
+  # satisfy it. The audit reports under --persona=auditor, not by default; neither the
+  # pre-commit hook nor any workflow here passes a persona, so the entry is inert there.
+  # It accepts that the two maven-build.yml jobs that read secrets declare no
+  # environment; remove it once they declare one that holds their secrets.
   secrets-outside-env:
-    ignore: [claude-code-review.yml, maven-build.yml]
+    ignore: [maven-build.yml]
   # Reusable workflows from our own org — tracking @main intentionally.
   unpinned-uses:
     config:
