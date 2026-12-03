@@ -1,10 +1,14 @@
 ---
 rules:
-  # These secrets are passed as required step inputs (with:) to third-party actions
-  # (claude-code-action, actions/setup-java) and cannot be moved to env: blocks.
-  # Fork-PR workflows are additionally protected by GitHub's approval requirement.
+  # secrets-outside-env flags each secrets reference in maven-build.yml, in env: and
+  # with: alike; neither of its two jobs that read secrets declares an environment:.
+  # The entry accepts that; remove it once both jobs adopt the remediation, which is
+  # an environment-scoped secret in a job that declares that environment. Moving a
+  # reference between env: and with: does not satisfy the audit. The audit reports under
+  # --persona=auditor, not by default; neither .pre-commit-config.yaml nor any workflow
+  # file in this repository passes a persona, so the entry is inert in those runs.
   secrets-outside-env:
-    ignore: [claude-code-review.yml, maven-build.yml]
+    ignore: [maven-build.yml]
   # Reusable workflows from our own org — tracking @main intentionally.
   unpinned-uses:
     config:
