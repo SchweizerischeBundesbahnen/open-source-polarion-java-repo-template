@@ -1,21 +1,22 @@
 ---
 rules:
-  # secrets-outside-env reports a secret read in env: or with: of a job that declares
-  # no environment:, but not a secret passed to a reusable workflow through secrets:.
+  # secrets-outside-env reports a secret read in env: or with: of a job without an
+  # environment: key, but not a secret passed to a reusable workflow through secrets:.
   # Read that way, a name allowed below is not reported in any job of any workflow
   # file; any other name is. The build and deploy-jfrog-io jobs of maven-build.yml
   # read these four organization secrets without an environment. This is deliberate
   # (#201). Environment secrets are set per repository, so each repository generated
   # from this template would need an environment holding its own copy of each secret,
-  # where this repository and the generated repositories examined now read one
-  # organization copy. That is the only reason for deploy-jfrog-io, which reads the
-  # JFrog token, the GPG passphrase and the GPG private key; it runs only on main and
-  # release-v*, so a deployment-branch policy would not block it. The build job has a
-  # further reason: it reads its two tokens on every push and pull request, which such
-  # a policy would block. Remove a name once every job that reads it declares an
-  # environment holding it. The audit reports under --persona=auditor, not by default;
-  # neither .pre-commit-config.yaml nor any workflow file in this repository passes a
-  # persona.
+  # where this repository reads one organization copy and the generated repositories
+  # examined see the organization secrets and hold no repository secrets. That is the
+  # only reason for deploy-jfrog-io, which reads the JFrog token, the GPG passphrase
+  # and the GPG private key; it runs only on main and release-v*, so a deployment-branch
+  # policy would not block it. The build job has a further reason: it reads its two
+  # tokens on a push to any branch and on a pull request to main or release-v*, which
+  # such a policy would block. Remove a name once every job that reads it in env: or
+  # with: declares an environment holding it. The audit reports under
+  # --persona=auditor, not by default; neither .pre-commit-config.yaml nor any workflow
+  # file in this repository passes a persona.
   secrets-outside-env:
     config:
       allow:
