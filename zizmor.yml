@@ -1,14 +1,30 @@
 ---
 rules:
-  # secrets-outside-env flags each secrets reference in maven-build.yml, in env: and
-  # with: alike; neither of its two jobs that read secrets declares an environment:.
-  # The entry accepts that; remove it once both jobs adopt the remediation, which is
-  # an environment-scoped secret in a job that declares that environment. Moving a
-  # reference between env: and with: does not satisfy the audit. The audit reports under
-  # --persona=auditor, not by default; neither .pre-commit-config.yaml nor any workflow
-  # file in this repository passes a persona, so the entry is inert in those runs.
+  # secrets-outside-env flags each secrets reference in a job without an
+  # environment: key. The build and deploy-jfrog-io jobs of maven-build.yml read the
+  # four organization secrets allowed below without one. This is deliberate (#201).
+  # Environment secrets are set per repository, so an environment would have to hold
+  # its own copy of each secret in every repository generated from this template, in
+  # place of the single organization copy. The build job reads its two tokens on every
+  # push and pull request, which a deployment-branch policy would block.
+  # The deploy-jfrog-io job runs only on main and release-v*, so it could take an
+  # environment with such a policy. It is not given one because that environment would
+  # need its own copy of the GPG signing key and the JFrog token in every repository
+  # generated from this template. Naming the secrets, unlike ignoring the file, still
+  # reports any other secret read outside an environment. For these four names, however,
+  # the allow list reaches every job of every workflow file, which is wider than the
+  # former ignore entry for maven-build.yml alone: a reference to one of them is not
+  # reported anywhere. Remove a name once every job that reads it declares an
+  # environment holding it. The audit reports under --persona=auditor, not by default;
+  # neither .pre-commit-config.yaml nor any workflow file in this repository passes a
+  # persona.
   secrets-outside-env:
-    ignore: [maven-build.yml]
+    config:
+      allow:
+        - IO_JFROG_SBB_POLARION_TOKEN
+        - SONAR_TOKEN
+        - COM_SONATYPE_CENTRAL_POLARION_OPENSOURCE_GPG_PASSPHRASE
+        - COM_SONATYPE_CENTRAL_POLARION_OPENSOURCE_GPG_PRIVATE_KEY
   # Reusable workflows from our own org — tracking @main intentionally.
   unpinned-uses:
     config:
